@@ -249,7 +249,8 @@ footer{padding:30px 0 40px;color:var(--text-3);font-size:14px;display:flex;justi
 </div>
 
 <script>
-const API = "https://linux-lab.tailc8d24a.ts.net";
+// Live numbers are copied onto this site every ~10 minutes by .github/workflows/site.yml,
+// so visitors' browsers never talk to the hive server directly.
 const RUNGS = Array.from({length:10},(_,i)=>({index:i+1,digits:10000*(i+1),target:100*(i+1)}));
 const fmt = n => n.toLocaleString("en-US");
 const sup = n => String(n).replace(/\d/g,d=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
@@ -271,7 +272,7 @@ function ago(ts){
 
 async function load(){
   try{
-    const s = await (await fetch(API+"/v1/stats",{cache:"no-store"})).json();
+    const s = await (await fetch("data/stats.json",{cache:"no-store"})).json();
     const l = s.ladder;
     document.getElementById("stat-online").textContent = fmt(s.machines_online);
     document.getElementById("stat-total").textContent = fmt(l.total_discoveries);
@@ -291,7 +292,7 @@ async function load(){
 
   const box = document.getElementById("disc");
   try{
-    const list = await (await fetch(API+"/v1/discoveries",{cache:"no-store"})).json();
+    const list = await (await fetch("data/discoveries.json",{cache:"no-store"})).json();
     box.innerHTML = list.length ? list.slice(0,8).map(d=>
       `<div class="row"><code>${fmt(d.k)}·2${sup(d.n)}+1</code><span class="meta">${fmt(d.digits)} digits · ${ago(d.found_at)}</span></div>`
     ).join("") : `<div class="empty">No discoveries yet. The hive is searching right now, and the first one will appear here.</div>`;

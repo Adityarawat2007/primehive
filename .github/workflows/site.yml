@@ -1,0 +1,56 @@
+name: Publish site with live numbers
+
+# Copies the hive's public numbers onto the site, so the page never has to
+# contact the hive server from a visitor's browser.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch live numbers
+        run: |
+          set -u
+          API=https://linux-lab.tailc8d24a.ts.net
+          SITE=https://adityarawat2007.github.io/primehive
+          mkdir -p data
+          for f in stats discoveries; do
+            # Use the fresh copy if the hive answers with valid JSON,
+            # otherwise keep whatever the site published last time.
+            if curl -fsS --max-time 20 "$API/v1/$f" -o "data/$f.json" && jq -e . "data/$f.json" >/dev/null; then
+              echo "$f: fresh"
+            elif curl -fsS --max-time 20 "$SITE/data/$f.json" -o "data/$f.json" && jq -e . "data/$f.json" >/dev/null; then
+              echo "$f: hive unreachable, kept last published copy"
+            else
+              rm -f "data/$f.json"; echo "$f: unavailable"
+            fi
+          done
+
+      - name: Package site
+        run: rm -rf .git .github
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
