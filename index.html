@@ -252,8 +252,10 @@ footer{padding:30px 0 40px;color:var(--text-3);font-size:14px;display:flex;justi
 // Live numbers are copied onto this site every ~10 minutes by .github/workflows/site.yml,
 // so visitors' browsers never talk to the hive server directly.
 const RUNGS = Array.from({length:10},(_,i)=>({index:i+1,digits:10000*(i+1),target:100*(i+1)}));
-const fmt = n => n.toLocaleString("en-US");
-const sup = n => String(n).replace(/\d/g,d=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
+// Everything shown comes from data files: force numbers so text can never become markup.
+const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const fmt = n => num(n).toLocaleString("en-US");
+const sup = n => String(num(n)).replace(/\d/g,d=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
 
 function drawLadder(current){
   document.getElementById("ladder").innerHTML = RUNGS.map(r=>{
@@ -294,7 +296,7 @@ async function load(){
   try{
     const list = await (await fetch("data/discoveries.json",{cache:"no-store"})).json();
     box.innerHTML = list.length ? list.slice(0,8).map(d=>
-      `<div class="row"><code>${fmt(d.k)}·2${sup(d.n)}+1</code><span class="meta">${fmt(d.digits)} digits · ${ago(d.found_at)}</span></div>`
+      `<div class="row"><code>${fmt(d.k)}·2${sup(d.n)}+1</code><span class="meta">${fmt(d.digits)} digits · ${ago(num(d.found_at))}</span></div>`
     ).join("") : `<div class="empty">No discoveries yet. The hive is searching right now, and the first one will appear here.</div>`;
   }catch(e){
     box.innerHTML = `<div class="empty">Couldn't reach the hive right now. Discoveries will show here when it's back.</div>`;
